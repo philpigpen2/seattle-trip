@@ -80,7 +80,7 @@ export function BookPicker({ whatsapp, phone, zoomUrl }: Props) {
           <strong>
             {longDate(start, zone)}, {time(start, zone)}
           </strong>{" "}
-          ({zoneName(zone)}). {chosen.label}, {minutes} minutes.
+          {cityTime(zone)}. {chosen.label}, {minutes} minutes.
         </p>
         <p className={styles.summary}>{howItWorks(chosen.id, { whatsapp, phone, zoomUrl })}</p>
         <p className={styles.muted}>
@@ -93,8 +93,8 @@ export function BookPicker({ whatsapp, phone, zoomUrl }: Props) {
   return (
     <>
       <p className={styles.where}>
-        I&rsquo;m usually based in Atlanta, but no need to do time-zone maths: every time below
-        is in your time zone.
+        I&rsquo;m usually based in Atlanta. No time-zone maths needed: every time below is in
+        yours.
       </p>
 
       <section className={styles.step}>
@@ -254,7 +254,7 @@ function BookForm(props: {
         <strong>
           {longDate(start, zone)}, {time(start, zone)}
         </strong>{" "}
-        ({zoneName(zone)}). {label}, {minutes} minutes.
+        {cityTime(zone)}. {label}, {minutes} minutes.
       </p>
       <form className={styles.form} onSubmit={submit}>
         <label className={styles.field}>
@@ -312,6 +312,9 @@ const weekday = (iso: string, zone: string) => fmt(iso, zone, { weekday: "short"
 const shortDate = (iso: string, zone: string) => fmt(iso, zone, { day: "numeric", month: "short" });
 const longDate = (iso: string, zone: string) => fmt(iso, zone, { weekday: "long", day: "numeric", month: "long" });
 const time = (iso: string, zone: string) => fmt(iso, zone, { hour: "numeric", minute: "2-digit" });
+
+/** "London time", "Sydney time". */
+const cityTime = (zone: string) => `${zone.split("/").pop()?.replace(/_/g, " ") ?? zone} time`;
 
 /** "London (GMT)", "Sydney (GMT+11)". */
 function zoneName(zone: string): string {
