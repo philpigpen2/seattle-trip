@@ -90,6 +90,11 @@ export function BookPicker({ whatsapp, phone, zoomUrl }: Props) {
     );
   }
 
+  // Not connected to Google yet (or Google is down): one calm line, no options to pick.
+  if (slots.state === "closed") {
+    return <p className={styles.where}>I&rsquo;m not taking bookings just yet. Please check back soon.</p>;
+  }
+
   return (
     <>
       <p className={styles.where}>
@@ -145,8 +150,6 @@ export function BookPicker({ whatsapp, phone, zoomUrl }: Props) {
 
           {slots.state === "loading" || !zone ? (
             <p className={styles.muted}>Checking my calendar…</p>
-          ) : slots.state === "closed" ? (
-            <p className={styles.muted}>Booking opens very soon. Please check back shortly.</p>
           ) : days.length === 0 ? (
             <p className={styles.muted}>Nothing free in the next few weeks, sorry. Try a shorter call?</p>
           ) : (

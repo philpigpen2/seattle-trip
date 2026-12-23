@@ -70,9 +70,9 @@ export const CALENDARS = {
 
 /**
  * Sample mode: made-up busy times and no real booking. For mockups and local runs only
- * (BOOK_SAMPLE=1). Never set it on Vercel production.
+ * (BOOK_SAMPLE=1). Ignored on Vercel production, whatever the env says.
  */
-export const SAMPLE = process.env.BOOK_SAMPLE === "1";
+export const SAMPLE = process.env.BOOK_SAMPLE === "1" && process.env.VERCEL_ENV !== "production";
 
 /** Phil's WhatsApp number as shown, e.g. "+1 (470) 555-0100". The wa.me link is made from its digits. */
 export const WHATSAPP = process.env.BOOK_WHATSAPP ?? "";

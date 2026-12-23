@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
     }
   })();
   if (claims.aud !== clientId() || !claims.email_verified || claims.email?.toLowerCase() !== OWNER_EMAIL) {
-    return html("Wrong account", `This page can only be connected to ${OWNER_EMAIL}. Nothing was saved.`, 403);
+    return html("Wrong account", "This page can only be connected to Phil's own Google account. Nothing was saved.", 403);
   }
   const granted = (t.scope ?? "").split(" ");
   const need = ["https://www.googleapis.com/auth/calendar.freebusy", "https://www.googleapis.com/auth/calendar.events"];

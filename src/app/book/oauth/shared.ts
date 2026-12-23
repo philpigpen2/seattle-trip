@@ -4,6 +4,7 @@
  * redirect URI on the Google OAuth client.
  */
 export function redirectUri(req: Request): string {
+  if (process.env.VERCEL_ENV === "production") return "https://philiplaney.com/book/oauth/callback";
   const u = new URL(req.url);
   const host = req.headers.get("x-forwarded-host") ?? u.host;
   const proto = host.startsWith("localhost") ? "http" : "https";
