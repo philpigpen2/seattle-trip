@@ -1,15 +1,25 @@
 import { AVAILABILITY, SAMPLE } from "./book-config";
 import { wallToInstant, type Busy } from "./book-slots";
+import { connected, googleBusy } from "./book-google";
 
 const DAY = 86_400_000;
 
+/** Where open times come from: Phil's real calendars, made-up sample times, or nowhere yet. */
+export async function busySource(): Promise<"google" | "sample" | "none"> {
+  if (await connected()) return "google";
+  return SAMPLE ? "sample" : "none";
+}
+
 /**
  * Busy time across Phil's calendars between `from` and `to` (epoch ms).
- * Sample mode makes up a believable week. The Google free/busy connection is not built yet:
- * until it is, this throws and the page says booking opens soon.
+ * Once Phil has connected Google (book/oauth/start), this is live free/busy on the three
+ * calendars, whatever BOOK_SAMPLE says. Before that, sample mode (BOOK_SAMPLE=1, preview only)
+ * makes up a believable week; otherwise this throws and the page says booking opens soon.
  */
-export async function getBusy(from: number, to: number): Promise<Busy[]> {
-  if (SAMPLE) return sampleBusy(from, to);
+export async function getBusy(from: number, to: number, source?: "google" | "sample" | "none"): Promise<Busy[]> {
+  const s = source ?? (await busySource());
+  if (s === "google") return googleBusy(from, to);
+  if (s === "sample") return sampleBusy(from, to);
   throw new Error("Google Calendar is not connected yet");
 }
 
