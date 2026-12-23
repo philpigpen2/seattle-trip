@@ -3,7 +3,7 @@
   --bg: #faf9f5;
   --ink: #1f1e1d;
   --line: #e3dfd4;
-  --edge: #cfcabd;
+  --edge: #878683; /* neutral grey: 3.6:1 on white, 3.5:1 on the page (WCAG 1.4.11 control borders) */
   --accent: #1d4ed8;
   --on-accent: #ffffff;
   --muted: #5e5d59;
