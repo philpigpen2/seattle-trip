@@ -107,9 +107,12 @@
   box-shadow: inset 0 0 0 2px var(--bg);
 }
 
-.option:hover .optionLabel,
-.length:hover:not(:disabled) .optionLabel {
-  color: var(--accent);
+/* Hover only where there is a mouse: on phones a tap leaves :hover stuck. */
+@media (hover: hover) {
+  .option:hover .optionLabel,
+  .length:hover:not(:disabled) .optionLabel {
+    color: var(--accent);
+  }
 }
 
 .option:focus-visible,
@@ -274,9 +277,11 @@
   font-weight: 600;
 }
 
-.dayChip:hover,
-.timeChip:hover {
-  border-color: var(--accent);
+@media (hover: hover) {
+  .dayChip:hover,
+  .timeChip:hover {
+    border-color: var(--accent);
+  }
 }
 
 .dayChip.selected,
