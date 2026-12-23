@@ -1,0 +1,271 @@
+.page {
+  --navy: #17182d;
+  --navy-2: #24263e;
+  --line: #3a3d57;
+  --gold: #ffd166;
+  --cream: #faf7ef;
+  --muted: #c2c3d5;
+  min-height: 100svh;
+  background: radial-gradient(1200px 600px at 10% -10%, #2b2d52 0%, var(--navy) 60%);
+  color: var(--cream);
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+  padding: 56px 20px 48px;
+}
+
+.page > * {
+  max-width: 760px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.intro {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+}
+
+.photo {
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 3px solid var(--gold);
+}
+
+.eyebrow {
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin: 0 0 6px;
+}
+
+.title {
+  font-size: 44px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 12px;
+}
+
+.lede {
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.where {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-top: 32px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.where p {
+  margin: 0;
+}
+
+.pin {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.local {
+  color: var(--gold);
+}
+
+.step {
+  margin-top: 36px;
+}
+
+.stepTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 650;
+  margin: 0 0 14px;
+}
+
+.num {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.modes,
+.lengths {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.card,
+.chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: var(--navy-2);
+  color: var(--cream);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s, background 0.15s;
+}
+
+.card:hover:not(:disabled),
+.chip:hover:not(:disabled) {
+  border-color: var(--muted);
+  transform: translateY(-1px);
+}
+
+.card:focus-visible,
+.chip:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.selected,
+.selected:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: #2e2c3a;
+  box-shadow: 0 0 0 1px var(--gold) inset;
+}
+
+.icon {
+  font-size: 26px;
+  margin-bottom: 4px;
+}
+
+.cardLabel,
+.chipMin {
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.cardBlurb {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.summary {
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: rgba(255, 209, 102, 0.08);
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.summary p {
+  margin: 0;
+}
+
+.tip {
+  margin-top: 6px !important;
+  color: var(--muted);
+}
+
+.calendar {
+  display: block;
+  width: 100%;
+  height: 720px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.fallback {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 10px 0 0;
+}
+
+.fallback a {
+  color: var(--gold);
+}
+
+.waiting {
+  margin-top: 28px;
+  padding: 28px;
+  text-align: center;
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.footer {
+  margin-top: 40px;
+  font-size: 13px;
+  color: #8f91a8;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding-top: 32px;
+  }
+  .intro {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .photo {
+    width: 96px;
+    height: 96px;
+  }
+  .title {
+    font-size: 34px;
+  }
+  .modes {
+    grid-template-columns: 1fr;
+  }
+  .card {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+  .card .icon {
+    margin: 0;
+  }
+  .card .cardBlurb {
+    margin-left: auto;
+    text-align: right;
+  }
+  .lengths {
+    gap: 8px;
+  }
+  .chip {
+    padding: 12px;
+  }
+  .calendar {
+    height: 900px;
+  }
+}
