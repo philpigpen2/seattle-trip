@@ -19,14 +19,12 @@ export default function BookPage() {
     <main className={styles.page}>
       <section className={styles.intro}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/book/phil.jpg" alt="Phil Laney" width={132} height={132} className={styles.photo} />
+        <img src="/book/phil.jpg" alt="Phil Laney" width={120} height={120} className={styles.photo} />
         <div>
-          <p className={styles.eyebrow}>Book a call</p>
           <h1 className={styles.title}>Hi, I&rsquo;m Phil.</h1>
           <p className={styles.lede}>
-            I run Blended Teaching, build things on the side, and will happily talk about almost
-            anything. Pick how you&rsquo;d like to chat and grab a time. I&rsquo;ll bring the
-            coffee; you bring the questions.
+            I run Blended Teaching and I&rsquo;m happy to talk about work, or almost anything
+            else. Choose how we talk and for how long, then grab a time.
           </p>
         </div>
       </section>

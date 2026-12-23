@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Minutes } from "@/lib/book-config";
 import styles from "./book.module.css";
 
 type Mode = "whatsapp" | "phone" | "zoom";
 
-const MODES: { id: Mode; label: string; formAnswer: string; blurb: string; icon: string }[] = [
-  { id: "whatsapp", label: "WhatsApp", formAnswer: "WhatsApp", blurb: "Voice or video, from anywhere.", icon: "💬" },
-  { id: "phone", label: "Phone call", formAnswer: "Phone", blurb: "Old school. I ring you.", icon: "📞" },
-  { id: "zoom", label: "Zoom", formAnswer: "Zoom", blurb: "Faces, screens, the works.", icon: "🎥" },
+const MODES: { id: Mode; label: string; formAnswer: string; blurb: string }[] = [
+  { id: "whatsapp", label: "WhatsApp", formAnswer: "WhatsApp", blurb: "Voice or video, wherever you are" },
+  { id: "phone", label: "Phone", formAnswer: "Phone", blurb: "Old school. I ring you" },
+  { id: "zoom", label: "Zoom", formAnswer: "Zoom", blurb: "Faces, screens, the works" },
 ];
 
 const LENGTHS: { minutes: Minutes; blurb: string }[] = [
@@ -27,10 +27,12 @@ type Props = {
 
 export function BookPicker({ links, whatsapp, phone, zoomUrl }: Props) {
   const [mode, setMode] = useState<Mode | null>(null);
-  const [minutes, setMinutes] = useState<Minutes | null>(null);
+  const [minutes, setMinutes] = useState<Minutes>(links[30] ? 30 : 15);
   const [localHours, setLocalHours] = useState<string | null>(null);
 
-  // Optional preset from the link, e.g. /book?mode=zoom&length=60.
+  // Optional preset from the link, e.g. /book?mode=zoom&length=60. The URL and the visitor's
+  // time zone exist only in the browser, so they are read after mount (no hydration mismatch).
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const m = q.get("mode");
@@ -39,25 +41,21 @@ export function BookPicker({ links, whatsapp, phone, zoomUrl }: Props) {
     if ((l === 15 || l === 30 || l === 60) && links[l]) setMinutes(l);
     setLocalHours(visitorHours());
   }, [links]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const chosen = MODES.find((m) => m.id === mode);
-  const link = minutes ? links[minutes] : "";
+  const link = links[minutes];
 
   return (
     <>
-      <section className={styles.where}>
-        <span className={styles.pin} aria-hidden>📍</span>
-        <p>
-          I&rsquo;m based in <strong>Atlanta</strong>, so my day runs on Eastern time:{" "}
-          <strong>10am to 5pm, Monday to Friday</strong>.{" "}
-          {localHours ? <span className={styles.local}>{localHours}</span> : null}
-        </p>
-      </section>
+      <p className={styles.where}>
+        I&rsquo;m in <strong>Atlanta</strong>, so my day runs on Eastern time:{" "}
+        <strong>10am to 5pm, Monday to Friday</strong>.
+        {localHours ? <span className={styles.local}> {localHours}</span> : null}
+      </p>
 
       <section className={styles.step}>
-        <h2 className={styles.stepTitle}>
-          <span className={styles.num}>1</span> How shall we talk?
-        </h2>
+        <h2 className={styles.stepTitle}>How shall we talk?</h2>
         <div className={styles.modes} role="radiogroup" aria-label="How shall we talk?">
           {MODES.map((m) => (
             <button
@@ -65,21 +63,19 @@ export function BookPicker({ links, whatsapp, phone, zoomUrl }: Props) {
               type="button"
               role="radio"
               aria-checked={mode === m.id}
-              className={`${styles.card} ${mode === m.id ? styles.selected : ""}`}
+              className={`${styles.option} ${mode === m.id ? styles.selected : ""}`}
               onClick={() => setMode(m.id)}
             >
-              <span className={styles.icon} aria-hidden>{m.icon}</span>
-              <span className={styles.cardLabel}>{m.label}</span>
-              <span className={styles.cardBlurb}>{m.blurb}</span>
+              <span className={styles.dot} aria-hidden />
+              <span className={styles.optionLabel}>{m.label}</span>
+              <span className={styles.optionBlurb}>{m.blurb}</span>
             </button>
           ))}
         </div>
       </section>
 
       <section className={styles.step}>
-        <h2 className={styles.stepTitle}>
-          <span className={styles.num}>2</span> How long?
-        </h2>
+        <h2 className={styles.stepTitle}>How long?</h2>
         <div className={styles.lengths} role="radiogroup" aria-label="How long?">
           {LENGTHS.map((l) => {
             const open = Boolean(links[l.minutes]);
@@ -90,33 +86,27 @@ export function BookPicker({ links, whatsapp, phone, zoomUrl }: Props) {
                 role="radio"
                 aria-checked={minutes === l.minutes}
                 disabled={!open}
-                className={`${styles.chip} ${minutes === l.minutes ? styles.selected : ""}`}
+                className={`${styles.length} ${minutes === l.minutes ? styles.selected : ""}`}
                 onClick={() => setMinutes(l.minutes)}
               >
-                <span className={styles.chipMin}>{l.minutes} min</span>
-                <span className={styles.cardBlurb}>{open ? l.blurb : "Opening soon"}</span>
+                <span className={styles.optionLabel}>{l.minutes} min</span>
+                <span className={styles.optionBlurb}>{open ? l.blurb : "Opening soon"}</span>
               </button>
             );
           })}
         </div>
       </section>
 
-      {chosen && minutes && link ? (
+      {chosen && link ? (
         <section className={styles.step}>
-          <h2 className={styles.stepTitle}>
-            <span className={styles.num}>3</span> Pick a time
-          </h2>
-          <div className={styles.summary}>
-            <p>
-              <strong>
-                {chosen.label}, {minutes} minutes.
-              </strong>{" "}
-              {howItWorks(chosen.id, { whatsapp, phone, zoomUrl })}
-            </p>
-            <p className={styles.tip}>
-              When the form asks how you&rsquo;d like to talk, say <strong>{chosen.formAnswer}</strong>.
-            </p>
-          </div>
+          <h2 className={styles.stepTitle}>Pick a time</h2>
+          <p className={styles.summary}>
+            <strong>
+              {chosen.label}, {minutes} minutes.
+            </strong>{" "}
+            {howItWorks(chosen.id, { whatsapp, phone, zoomUrl })}{" "}
+            When the form asks how you&rsquo;d like to talk, answer <strong>{chosen.formAnswer}</strong>.
+          </p>
           <iframe
             key={link}
             src={`${link}${link.includes("?") ? "&" : "?"}gv=true`}
@@ -132,33 +122,54 @@ export function BookPicker({ links, whatsapp, phone, zoomUrl }: Props) {
           </p>
         </section>
       ) : (
-        <p className={styles.waiting}>Pick both and the calendar appears here.</p>
+        <p className={styles.waiting}>Choose how we talk and the calendar appears here.</p>
       )}
 
-      <footer className={styles.footer}>
-        Times on the calendar show in your own time zone. I promise to be on time; my Wi-Fi makes no such promise.
-      </footer>
+      <footer className={styles.footer}>I promise to be on time. My Wi-Fi makes no such promise.</footer>
     </>
   );
 }
 
-function howItWorks(mode: Mode, c: { whatsapp: string; phone: string; zoomUrl: string }) {
+const digits = (s: string) => s.replace(/\D/g, "");
+
+function howItWorks(mode: Mode, c: { whatsapp: string; phone: string; zoomUrl: string }): ReactNode {
   if (mode === "whatsapp") {
-    return c.whatsapp
-      ? `I'll message you on WhatsApp at the time. You can reach me there on ${c.whatsapp}.`
-      : "I'll call you on WhatsApp at the time, on the number you give.";
+    return c.whatsapp ? (
+      <>
+        I&rsquo;ll call you on WhatsApp at the time. Running late? Message me on{" "}
+        <a href={`https://wa.me/${digits(c.whatsapp)}`} target="_blank" rel="noopener noreferrer">
+          {c.whatsapp}
+        </a>
+        .
+      </>
+    ) : (
+      "I'll call you on WhatsApp at the time, on the number you give."
+    );
   }
   if (mode === "phone") {
-    return c.phone
-      ? `I'll call you on the number you give. If you'd rather ring me, I'm on ${c.phone}.`
-      : "I'll call you on the number you give.";
+    return c.phone ? (
+      <>
+        I&rsquo;ll call you on the number you give. If you&rsquo;d rather ring me, I&rsquo;m on{" "}
+        <a href={`tel:+${digits(c.phone)}`}>{c.phone}</a>.
+      </>
+    ) : (
+      "I'll call you on the number you give."
+    );
   }
-  return c.zoomUrl
-    ? `Here's my Zoom link: ${c.zoomUrl} (it's in your invite too).`
-    : "I'll send you a Zoom link before we talk.";
+  return c.zoomUrl ? (
+    <>
+      At the time, join me in{" "}
+      <a href={c.zoomUrl} target="_blank" rel="noopener noreferrer">
+        my Zoom room
+      </a>
+      .
+    </>
+  ) : (
+    "I'll send you a Zoom link before we talk."
+  );
 }
 
-/** "That's 3pm to 10pm for you (London)." or null when the visitor is on Eastern time too. */
+/** "That's 3pm to 10pm for you (London)." or a short note when the visitor is on Eastern time too. */
 function visitorHours(): string | null {
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -172,7 +183,7 @@ function visitorHours(): string | null {
     const [y, m, d] = ymd.split("-").map(Number);
     const at = (h: number) => new Date(Date.UTC(y, m - 1, d, h) - etOffset);
     const fmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz });
-    const short = (date: Date) => fmt.format(date).replace(":00", "").replace(" ", "").toLowerCase();
+    const short = (date: Date) => fmt.format(date).replace(":00", "").replace(/\s/g, "").toLowerCase();
     const city = tz.split("/").pop()?.replace(/_/g, " ") ?? tz;
     return `That's ${short(at(10))} to ${short(at(17))} for you (${city}).`;
   } catch {
