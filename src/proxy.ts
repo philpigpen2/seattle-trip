@@ -13,5 +13,6 @@ export default clerkMiddleware(async (auth, req) => {
 });
 
 export const config = {
-  matcher: ["/((?!.*\\..*|_next).*)", "/", "/(api|trpc)(.*)"],
+  // /book (Phil's public booking page and its routes) skips Clerk entirely.
+  matcher: ["/((?!.*\\..*|_next|book(?:/|$)).*)", "/", "/(api|trpc)(.*)"],
 };
