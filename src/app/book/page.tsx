@@ -23,8 +23,7 @@ export default function BookPage() {
         <div>
           <h1 className={styles.title}>Hi, I&rsquo;m Phil.</h1>
           <p className={styles.lede}>
-            I&rsquo;m always up for a good conversation, whether it&rsquo;s an idea, a plan or
-            just catching up. Pick how we talk, for how long, and a time that suits you.
+            Pick a time and let&rsquo;s talk.
           </p>
         </div>
       </section>

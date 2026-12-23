@@ -12,10 +12,10 @@ const MODES: { id: Mode; label: string; blurb: string }[] = [
   { id: "zoom", label: "Zoom", blurb: "Faces, screens, the works" },
 ];
 
-const LENGTHS: { minutes: Minutes; blurb: string }[] = [
-  { minutes: 15, blurb: "A quick one" },
-  { minutes: 30, blurb: "A proper chat" },
-  { minutes: 60, blurb: "Put the kettle on" },
+const LENGTHS: { minutes: Minutes }[] = [
+  { minutes: 15 },
+  { minutes: 30 },
+  { minutes: 60 },
 ];
 
 type Props = { whatsapp: string; phone: string; zoomUrl: string };
@@ -93,8 +93,7 @@ export function BookPicker({ whatsapp, phone, zoomUrl }: Props) {
   return (
     <>
       <p className={styles.where}>
-        I&rsquo;m usually based in Atlanta. No time-zone maths needed: every time below is in
-        yours.
+        I&rsquo;m usually in Atlanta. The times below are in your time zone.
       </p>
 
       <section className={styles.step}>
@@ -130,7 +129,6 @@ export function BookPicker({ whatsapp, phone, zoomUrl }: Props) {
               onClick={() => setMinutes(l.minutes)}
             >
               <span className={styles.optionLabel}>{l.minutes} min</span>
-              <span className={styles.optionBlurb}>{l.blurb}</span>
             </button>
           ))}
         </div>
