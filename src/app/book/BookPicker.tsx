@@ -219,7 +219,6 @@ export function BookPicker({ whatsapp, phone, zoomUrl }: Props) {
         />
       ) : null}
 
-      <footer className={styles.footer}>I promise to be on time. My Wi-Fi makes no such promise.</footer>
     </>
   );
 }
