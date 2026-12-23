@@ -1,27 +1,78 @@
 /**
  * philiplaney.com/book settings.
  *
- * The three Google booking pages (philip.laney@gmail.com, Mon-Fri 10:00-17:00 ET) are public
- * links, so they live here. Phil's number and Zoom room are Vercel environment variables on the
- * seattle-trip project (this repo is public, so they never live in git). Change a value in
- * Vercel, then redeploy. An empty value is fine: the page says "I'll call you" /
- * "I'll send you a Zoom link" instead.
+ * AVAILABILITY is when Phil takes calls. To change it, edit DEFAULT_AVAILABILITY below and redeploy,
+ * or set the Vercel env var BOOK_AVAILABILITY (same JSON shape) on the seattle-trip project and
+ * redeploy. The page never states these hours. It only offers the open times they produce.
+ *
+ * Phil's number and Zoom room are Vercel env vars (this repo is public, so they never live in git).
  */
 
 export type Minutes = 15 | 30 | 60;
+export const LENGTHS: Minutes[] = [15, 30, 60];
 
-/** One Google booking page per length. An empty link shows that length as "Opening soon". */
-export const BOOKING_LINKS: Record<Minutes, string> = {
-  15:
-    process.env.BOOK_LINK_15 ||
-    "https://calendar.google.com/calendar/appointments/schedules/AcZssZ3T_tmAipUAptazGDhFtX1i4Eha4ot9HBaPPKy2QtffKQUUhuGVJBhlaRMKbzgiuC2vo702711s",
-  30:
-    process.env.BOOK_LINK_30 ||
-    "https://calendar.google.com/calendar/appointments/schedules/AcZssZ32C4IYzbMFVuQtmIDJzzAShP0jpi4DNQnH3NyXe_HMh62eo8lLlTP8l6iVKrgig2XUDGlgU1es",
-  60:
-    process.env.BOOK_LINK_60 ||
-    "https://calendar.google.com/calendar/appointments/schedules/AcZssZ0DoflhUuXTajHuP9XaKueo-ZoYnz1jaQT1WReCDeSd9gyeaux_aLNcbYoLjdjTqXiwWTDc8FBR",
+type Day = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+
+export type Availability = {
+  /** The zone the weekly hours are written in. */
+  timeZone: string;
+  /** Per weekday, a list of [start, end] wall-clock windows, "HH:MM" 24h. Empty = no calls. */
+  weekly: Record<Day, [string, string][]>;
+  /** No booking sooner than this. */
+  minNoticeHours: number;
+  /** No booking further ahead than this. */
+  maxDaysAhead: number;
+  /** Free time kept before and after every call and every busy block. */
+  bufferMinutes: number;
 };
+
+const DEFAULT_AVAILABILITY: Availability = {
+  timeZone: "America/New_York",
+  weekly: {
+    mon: [["10:00", "17:00"]],
+    tue: [["10:00", "17:00"]],
+    wed: [["10:00", "17:00"]],
+    thu: [["10:00", "17:00"]],
+    fri: [["10:00", "17:00"]],
+    sat: [],
+    sun: [],
+  },
+  minNoticeHours: 4,
+  maxDaysAhead: 60,
+  bufferMinutes: 15,
+};
+
+function readAvailability(): Availability {
+  const raw = process.env.BOOK_AVAILABILITY;
+  if (!raw) return DEFAULT_AVAILABILITY;
+  try {
+    return { ...DEFAULT_AVAILABILITY, ...(JSON.parse(raw) as Partial<Availability>) };
+  } catch {
+    console.error("BOOK_AVAILABILITY is not valid JSON; using the default.");
+    return DEFAULT_AVAILABILITY;
+  }
+}
+
+export const AVAILABILITY = readAvailability();
+
+/**
+ * Calendars whose busy time blocks a slot (all on philip.laney@gmail.com's Google account).
+ * NOT the shared "Work" calendar: it holds Bethany's focus block. Bookings are written to the first.
+ */
+export const CALENDARS = {
+  bookInto: "philip.laney@gmail.com",
+  busy: [
+    "philip.laney@gmail.com", // Phil (Personal)
+    "54sf7vp5gj81v9oaae315345s0@group.calendar.google.com", // Home
+    "phil@blended-teaching.com", // Phil (BT)
+  ],
+};
+
+/**
+ * Sample mode: made-up busy times and no real booking. For mockups and local runs only
+ * (BOOK_SAMPLE=1). Never set it on Vercel production.
+ */
+export const SAMPLE = process.env.BOOK_SAMPLE === "1";
 
 /** Phil's WhatsApp number as shown, e.g. "+1 (470) 555-0100". The wa.me link is made from its digits. */
 export const WHATSAPP = process.env.BOOK_WHATSAPP ?? "";

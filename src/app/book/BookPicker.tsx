@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import type { Minutes } from "@/lib/book-config";
 import styles from "./book.module.css";
 
 type Mode = "whatsapp" | "phone" | "zoom";
 
-const MODES: { id: Mode; label: string; formAnswer: string; blurb: string }[] = [
-  { id: "whatsapp", label: "WhatsApp", formAnswer: "WhatsApp", blurb: "Voice or video, wherever you are" },
-  { id: "phone", label: "Phone", formAnswer: "Phone", blurb: "Old school. I ring you" },
-  { id: "zoom", label: "Zoom", formAnswer: "Zoom", blurb: "Faces, screens, the works" },
+const MODES: { id: Mode; label: string; blurb: string }[] = [
+  { id: "whatsapp", label: "WhatsApp", blurb: "Voice or video, wherever you are" },
+  { id: "phone", label: "Phone", blurb: "Old school. I ring you" },
+  { id: "zoom", label: "Zoom", blurb: "Faces, screens, the works" },
 ];
 
 const LENGTHS: { minutes: Minutes; blurb: string }[] = [
@@ -18,40 +18,83 @@ const LENGTHS: { minutes: Minutes; blurb: string }[] = [
   { minutes: 60, blurb: "Put the kettle on" },
 ];
 
-type Props = {
-  links: Record<Minutes, string>;
-  whatsapp: string;
-  phone: string;
-  zoomUrl: string;
-};
+type Props = { whatsapp: string; phone: string; zoomUrl: string };
+type Slots = { state: "loading" } | { state: "ready"; slots: string[] } | { state: "closed" };
+type Sent = { state: "idle" } | { state: "sending" } | { state: "done" } | { state: "error"; message: string };
 
-export function BookPicker({ links, whatsapp, phone, zoomUrl }: Props) {
+export function BookPicker({ whatsapp, phone, zoomUrl }: Props) {
   const [mode, setMode] = useState<Mode | null>(null);
-  const [minutes, setMinutes] = useState<Minutes>(links[30] ? 30 : 15);
-  const [localHours, setLocalHours] = useState<string | null>(null);
+  const [minutes, setMinutes] = useState<Minutes>(30);
+  const [zone, setZone] = useState<string | null>(null);
+  const [slots, setSlots] = useState<Slots>({ state: "loading" });
+  const [day, setDay] = useState<string | null>(null);
+  const [start, setStart] = useState<string | null>(null);
+  const [sent, setSent] = useState<Sent>({ state: "idle" });
+  const [reload, setReload] = useState(0);
 
-  // Optional preset from the link, e.g. /book?mode=zoom&length=60. The URL and the visitor's
-  // time zone exist only in the browser, so they are read after mount (no hydration mismatch).
+  // Browser-only values (the link's presets and the visitor's zone) are read after mount.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const m = q.get("mode");
     if (m === "whatsapp" || m === "phone" || m === "zoom") setMode(m);
     const l = Number(q.get("length"));
-    if ((l === 15 || l === 30 || l === 60) && links[l]) setMinutes(l);
-    setLocalHours(visitorHours());
-  }, [links]);
+    if (l === 15 || l === 30 || l === 60) setMinutes(l);
+    setZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    setSlots({ state: "loading" });
+    setStart(null);
+    fetch(`/book/slots?length=${minutes}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((j: { slots: string[] }) => live && setSlots({ state: "ready", slots: j.slots }))
+      .catch(() => live && setSlots({ state: "closed" }));
+    return () => {
+      live = false;
+    };
+  }, [minutes, reload]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  // Open slots grouped by the visitor's own calendar day.
+  const days = useMemo(() => {
+    if (slots.state !== "ready" || !zone) return [];
+    const key = new Intl.DateTimeFormat("en-CA", { timeZone: zone });
+    const map = new Map<string, string[]>();
+    for (const s of slots.slots) {
+      const k = key.format(new Date(s));
+      map.set(k, [...(map.get(k) ?? []), s]);
+    }
+    return [...map.entries()].map(([k, list]) => ({ key: k, first: list[0], slots: list }));
+  }, [slots, zone]);
+
+  const activeDay = days.find((d) => d.key === day) ?? days[0];
   const chosen = MODES.find((m) => m.id === mode);
-  const link = links[minutes];
+
+  if (sent.state === "done" && chosen && start && zone) {
+    return (
+      <section className={styles.done}>
+        <h2 className={styles.doneTitle}>You&rsquo;re booked. See you then.</h2>
+        <p className={styles.summary}>
+          <strong>
+            {longDate(start, zone)}, {time(start, zone)}
+          </strong>{" "}
+          ({zoneName(zone)}). {chosen.label}, {minutes} minutes.
+        </p>
+        <p className={styles.summary}>{howItWorks(chosen.id, { whatsapp, phone, zoomUrl })}</p>
+        <p className={styles.muted}>
+          A calendar invite is on its way to your inbox. Plans change? Just decline it.
+        </p>
+      </section>
+    );
+  }
 
   return (
     <>
       <p className={styles.where}>
-        I&rsquo;m in <strong>Atlanta</strong>, so my day runs on Eastern time:{" "}
-        <strong>10am to 5pm, Monday to Friday</strong>.
-        {localHours ? <span className={styles.local}> {localHours}</span> : null}
+        I&rsquo;m usually based in Atlanta, but no need to do time-zone maths: every time below
+        is in your time zone.
       </p>
 
       <section className={styles.step}>
@@ -77,57 +120,210 @@ export function BookPicker({ links, whatsapp, phone, zoomUrl }: Props) {
       <section className={styles.step}>
         <h2 className={styles.stepTitle}>How long?</h2>
         <div className={styles.lengths} role="radiogroup" aria-label="How long?">
-          {LENGTHS.map((l) => {
-            const open = Boolean(links[l.minutes]);
-            return (
-              <button
-                key={l.minutes}
-                type="button"
-                role="radio"
-                aria-checked={minutes === l.minutes}
-                disabled={!open}
-                className={`${styles.length} ${minutes === l.minutes ? styles.selected : ""}`}
-                onClick={() => setMinutes(l.minutes)}
-              >
-                <span className={styles.optionLabel}>{l.minutes} min</span>
-                <span className={styles.optionBlurb}>{open ? l.blurb : "Opening soon"}</span>
-              </button>
-            );
-          })}
+          {LENGTHS.map((l) => (
+            <button
+              key={l.minutes}
+              type="button"
+              role="radio"
+              aria-checked={minutes === l.minutes}
+              className={`${styles.length} ${minutes === l.minutes ? styles.selected : ""}`}
+              onClick={() => setMinutes(l.minutes)}
+            >
+              <span className={styles.optionLabel}>{l.minutes} min</span>
+              <span className={styles.optionBlurb}>{l.blurb}</span>
+            </button>
+          ))}
         </div>
       </section>
 
-      {chosen && link ? (
-        <section className={styles.step}>
-          <h2 className={styles.stepTitle}>Pick a time</h2>
-          <p className={styles.summary}>
-            <strong>
-              {chosen.label}, {minutes} minutes.
-            </strong>{" "}
-            {howItWorks(chosen.id, { whatsapp, phone, zoomUrl })}{" "}
-            When the form asks how you&rsquo;d like to talk, answer <strong>{chosen.formAnswer}</strong>.
-          </p>
-          <iframe
-            key={link}
-            src={`${link}${link.includes("?") ? "&" : "?"}gv=true`}
-            title={`Pick a time for a ${minutes}-minute call with Phil`}
-            className={styles.calendar}
-          />
-          <p className={styles.fallback}>
-            Calendar not loading?{" "}
-            <a href={link} target="_blank" rel="noopener noreferrer">
-              Open it in a new tab
-            </a>
-            .
-          </p>
-        </section>
+      {!chosen ? (
+        <p className={styles.waiting}>Choose how we talk and the open times appear here.</p>
       ) : (
-        <p className={styles.waiting}>Choose how we talk and the calendar appears here.</p>
+        <section className={styles.step}>
+          <div className={styles.timeHead}>
+            <h2 className={styles.stepTitle}>Pick a time</h2>
+            {zone ? <ZonePicker zone={zone} onChange={setZone} /> : null}
+          </div>
+
+          {slots.state === "loading" || !zone ? (
+            <p className={styles.muted}>Checking my calendar…</p>
+          ) : slots.state === "closed" ? (
+            <p className={styles.muted}>Booking opens very soon. Please check back shortly.</p>
+          ) : days.length === 0 ? (
+            <p className={styles.muted}>Nothing free in the next few weeks, sorry. Try a shorter call?</p>
+          ) : (
+            <>
+              <div className={styles.days} role="radiogroup" aria-label="Day">
+                {days.map((d) => (
+                  <button
+                    key={d.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={d.key === activeDay?.key}
+                    className={`${styles.dayChip} ${d.key === activeDay?.key ? styles.selected : ""}`}
+                    onClick={() => {
+                      setDay(d.key);
+                      setStart(null);
+                    }}
+                  >
+                    <span className={styles.dayName}>{weekday(d.first, zone)}</span>
+                    <span className={styles.dayDate}>{shortDate(d.first, zone)}</span>
+                  </button>
+                ))}
+              </div>
+              <div className={styles.times} role="radiogroup" aria-label="Time">
+                {activeDay?.slots.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    role="radio"
+                    aria-checked={s === start}
+                    className={`${styles.timeChip} ${s === start ? styles.selected : ""}`}
+                    onClick={() => setStart(s)}
+                  >
+                    {time(s, zone)}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
       )}
+
+      {chosen && start && zone ? (
+        <BookForm
+          mode={chosen.id}
+          label={chosen.label}
+          minutes={minutes}
+          start={start}
+          zone={zone}
+          sent={sent}
+          onSubmit={async (fields) => {
+            setSent({ state: "sending" });
+            const r = await fetch("/book/submit", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ mode: chosen.id, length: minutes, start, ...fields }),
+            }).catch(() => null);
+            if (r?.ok) return setSent({ state: "done" });
+            const j = (await r?.json().catch(() => null)) as { error?: string } | null;
+            if (r?.status === 409) {
+              setSent({ state: "error", message: "Someone just took that time. Please pick another." });
+              setStart(null);
+              setReload((n) => n + 1);
+              return;
+            }
+            setSent({
+              state: "error",
+              message: r?.status === 400 && j?.error ? j.error : "That didn't go through. Please try again in a minute.",
+            });
+          }}
+        />
+      ) : null}
 
       <footer className={styles.footer}>I promise to be on time. My Wi-Fi makes no such promise.</footer>
     </>
   );
+}
+
+function BookForm(props: {
+  mode: Mode;
+  label: string;
+  minutes: Minutes;
+  start: string;
+  zone: string;
+  sent: Sent;
+  onSubmit: (f: { name: string; email: string; phone: string; note: string }) => void;
+}) {
+  const { mode, label, minutes, start, zone, sent, onSubmit } = props;
+  const needsPhone = mode !== "zoom";
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    onSubmit({
+      name: String(f.get("name") ?? ""),
+      email: String(f.get("email") ?? ""),
+      phone: String(f.get("phone") ?? ""),
+      note: String(f.get("note") ?? ""),
+    });
+  };
+  return (
+    <section className={styles.step}>
+      <h2 className={styles.stepTitle}>Your details</h2>
+      <p className={styles.summary}>
+        <strong>
+          {longDate(start, zone)}, {time(start, zone)}
+        </strong>{" "}
+        ({zoneName(zone)}). {label}, {minutes} minutes.
+      </p>
+      <form className={styles.form} onSubmit={submit}>
+        <label className={styles.field}>
+          <span>Name</span>
+          <input name="name" required autoComplete="name" maxLength={120} />
+        </label>
+        <label className={styles.field}>
+          <span>Email</span>
+          <input name="email" type="email" required autoComplete="email" maxLength={200} />
+        </label>
+        {needsPhone ? (
+          <label className={styles.field}>
+            <span>{mode === "whatsapp" ? "WhatsApp number" : "Phone number"}</span>
+            <input name="phone" type="tel" required autoComplete="tel" placeholder="With country code, e.g. +44 7700 900123" />
+          </label>
+        ) : null}
+        <label className={styles.field}>
+          <span>
+            What would you like to talk about? <em className={styles.optional}>Optional</em>
+          </span>
+          <textarea name="note" rows={3} maxLength={2000} />
+        </label>
+        {sent.state === "error" ? <p className={styles.error}>{sent.message}</p> : null}
+        <button type="submit" className={styles.submit} disabled={sent.state === "sending"}>
+          {sent.state === "sending" ? "Booking…" : "Book it"}
+        </button>
+      </form>
+    </section>
+  );
+}
+
+/** "Showing times for London (GMT)" with a change link that opens a zone list. */
+function ZonePicker({ zone, onChange }: { zone: string; onChange: (z: string) => void }) {
+  const zones = useMemo(() => {
+    const all = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
+    return all.includes(zone) ? all : [zone, ...all];
+  }, [zone]);
+  return (
+    <label className={styles.zone}>
+      <span>Times in</span>
+      <select value={zone} onChange={(e) => onChange(e.target.value)} aria-label="Your time zone">
+        {zones.map((z) => (
+          <option key={z} value={z}>
+            {zoneName(z)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+const fmt = (iso: string, zone: string, o: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(undefined, { timeZone: zone, ...o }).format(new Date(iso));
+const weekday = (iso: string, zone: string) => fmt(iso, zone, { weekday: "short" });
+const shortDate = (iso: string, zone: string) => fmt(iso, zone, { day: "numeric", month: "short" });
+const longDate = (iso: string, zone: string) => fmt(iso, zone, { weekday: "long", day: "numeric", month: "long" });
+const time = (iso: string, zone: string) => fmt(iso, zone, { hour: "numeric", minute: "2-digit" });
+
+/** "London (GMT)", "Sydney (GMT+11)". */
+function zoneName(zone: string): string {
+  const city = zone.split("/").pop()?.replace(/_/g, " ") ?? zone;
+  try {
+    const off = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "shortOffset" })
+      .formatToParts(new Date())
+      .find((p) => p.type === "timeZoneName")?.value;
+    return off ? `${city} (${off})` : city;
+  } catch {
+    return city;
+  }
 }
 
 const digits = (s: string) => s.replace(/\D/g, "");
@@ -143,17 +339,17 @@ function howItWorks(mode: Mode, c: { whatsapp: string; phone: string; zoomUrl: s
         .
       </>
     ) : (
-      "I'll call you on WhatsApp at the time, on the number you give."
+      "I'll call you on WhatsApp at the time."
     );
   }
   if (mode === "phone") {
     return c.phone ? (
       <>
-        I&rsquo;ll call you on the number you give. If you&rsquo;d rather ring me, I&rsquo;m on{" "}
+        I&rsquo;ll ring you at the time. If you&rsquo;d rather ring me, I&rsquo;m on{" "}
         <a href={`tel:+${digits(c.phone)}`}>{c.phone}</a>.
       </>
     ) : (
-      "I'll call you on the number you give."
+      "I'll ring you at the time."
     );
   }
   return c.zoomUrl ? (
@@ -162,31 +358,9 @@ function howItWorks(mode: Mode, c: { whatsapp: string; phone: string; zoomUrl: s
       <a href={c.zoomUrl} target="_blank" rel="noopener noreferrer">
         my Zoom room
       </a>
-      .
+      . The link is in your invite too.
     </>
   ) : (
-    "I'll send you a Zoom link before we talk."
+    "The Zoom link is in your invite."
   );
-}
-
-/** "That's 3pm to 10pm for you (London)." or a short note when the visitor is on Eastern time too. */
-function visitorHours(): string | null {
-  try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const now = new Date();
-    const offset = (zone: string) =>
-      new Date(now.toLocaleString("en-US", { timeZone: zone })).getTime() -
-      new Date(now.toLocaleString("en-US", { timeZone: "UTC" })).getTime();
-    const etOffset = offset("America/New_York");
-    if (offset(tz) === etOffset) return "Same as you, by the look of it.";
-    const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now);
-    const [y, m, d] = ymd.split("-").map(Number);
-    const at = (h: number) => new Date(Date.UTC(y, m - 1, d, h) - etOffset);
-    const fmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz });
-    const short = (date: Date) => fmt.format(date).replace(":00", "").replace(/\s/g, "").toLowerCase();
-    const city = tz.split("/").pop()?.replace(/_/g, " ") ?? tz;
-    return `That's ${short(at(10))} to ${short(at(17))} for you (${city}).`;
-  } catch {
-    return null;
-  }
 }
