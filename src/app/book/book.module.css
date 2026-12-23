@@ -1,10 +1,10 @@
 .page {
-  /* Light: the Claude chat's off-white, dark ink, deep amber accent (5.6:1 on the page, 5.9:1 under white text). */
+  /* Light: the Claude chat's off-white, dark ink, deep blue accent #1d4ed8 (about 6.4:1 on the page, 6.7:1 under white text). */
   --bg: #faf9f5;
   --ink: #1f1e1d;
   --line: #e3dfd4;
   --edge: #cfcabd;
-  --accent: #8a5a00;
+  --accent: #1d4ed8;
   --on-accent: #ffffff;
   --muted: #5e5d59;
   min-height: 100svh;
